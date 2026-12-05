@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F2EC">
+  <meta name="description" content="时迹 macOS 本机试用版 · 自动记录前台应用使用时间">
+  <title>时迹 · 本机试用版</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/today.css">
+  <link rel="stylesheet" href="css/insights.css">
+  <link rel="stylesheet" href="css/devices.css">
+  <link rel="stylesheet" href="css/native.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#today" aria-label="时迹首页">
+        <span class="brand-mark" id="brand-mark"></span>
+        <span class="brand-text">
+          <span class="brand-line">
+            <span class="brand-name">时迹</span>
+            <span class="brand-en">TIME TRACE</span>
+          </span>
+          <span class="brand-sub">本机真实采集 · 数据不出门</span>
+        </span>
+        <span class="demo-badge native-badge">BETA</span>
+      </a>
+
+      <nav class="side-nav" aria-label="主导航">
+        <span class="nav-label">工作台</span>
+        <a class="nav-item" href="#today" data-nav="today" aria-label="今天">
+          <span data-icon="today"></span><span>今天</span><span class="nav-dot" aria-hidden="true"></span>
+        </a>
+        <a class="nav-item" href="#insights" data-nav="insights" aria-label="洞察">
+          <span data-icon="insights"></span><span>洞察</span>
+        </a>
+        <a class="nav-item native-data-nav" href="#privacy" data-nav="privacy" aria-label="数据与隐私">
+          <span data-icon="shield"></span><span>数据与隐私</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sync-card">
+        <div class="sync-top">
+          <span class="live-dot" id="sync-status-dot" style="color:var(--green)"></span>
+          <span id="sync-status-label">本机采集</span>
+          <span class="sync-count" id="sync-count">1 台设备</span>
+        </div>
+        <div class="sync-devices" id="sync-devices"></div>
+        <div class="sync-sub" id="sync-sub">数据只保存在这台 Mac</div>
+        <a class="sync-link" href="#privacy" data-nav="privacy">
+          数据与隐私 <span data-icon="arrowRight"></span>
+        </a>
+      </div>
+
+      <div class="sidebar-foot">
+        <button class="foot-link" type="button" id="native-about">关于试用版</button>
+        <span class="demo-version">NATIVE 0.5</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="mobile-brand" href="#today" aria-label="时迹首页"><span id="mobile-brand-mark"></span><span class="mobile-brand-name">时迹</span></a>
+          <div class="topbar-heading">
+            <h1 class="topbar-title" id="topbar-title">今天</h1>
+            <p class="topbar-sub" id="topbar-sub">正在读取本机数据…</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="live-pill" type="button" id="native-live-pill" title="本机自动采集">
+            <span class="live-dot"></span>
+            <span class="live-pill-text">本机记录中</span>
+          </button>
+          <button class="btn btn-soft native-pomodoro-btn" type="button" id="native-pomodoro-btn" aria-label="开始专注">
+            <span data-icon="focus"></span><span class="btn-label">专注</span>
+          </button>
+          <button class="icon-btn" type="button" id="theme-toggle" aria-label="切换深色模式"></button>
+          <button class="btn btn-primary quick-add-btn" type="button" id="quick-add" aria-label="补记时间">
+            <span data-icon="plus"></span><span class="btn-label">补记时间</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="native-banner-root"></div>
+      <div id="native-pomodoro-root"></div>
+      <div class="view" id="view-today"></div>
+      <div class="view" id="view-insights" hidden></div>
+      <div class="view" id="view-devices" hidden></div>
+      <div class="view" id="view-privacy" hidden></div>
+    </main>
+  </div>
+
+  <nav class="mobile-tabbar" aria-label="移动端主导航">
+    <a class="nav-item" href="#today" data-nav="today"><span data-icon="today"></span><span>今天</span></a>
+    <a class="nav-item" href="#insights" data-nav="insights"><span data-icon="insights"></span><span>洞察</span></a>
+    <a class="nav-item" href="#privacy" data-nav="privacy"><span data-icon="shield"></span><span>隐私</span></a>
+  </nav>
+
+  <div id="modal-root"></div>
+  <div class="toast-root" id="toast-root" aria-live="polite"></div>
+  <div class="chart-tooltip" id="chart-tooltip" role="tooltip"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/today.js"></script>
+  <script src="js/insights.js"></script>
+  <script src="js/devices.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/native.js"></script>
+</body>
+</html>

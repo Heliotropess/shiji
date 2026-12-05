@@ -1,0 +1,7 @@
+.DS_Store
+build/
+dist/
+*.app
+*.zip
+web/_mock*
+web/js/_mock*

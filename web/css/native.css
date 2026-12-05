@@ -1,0 +1,279 @@
+/*! 时迹 · macOS 本机试用版专属样式 */
+
+/* 隐藏原生模式不需要的 Demo 元素 */
+.demo-badge:not(.native-badge) { display: none !important; }
+[data-nav="devices"] { display: none !important; }
+#side-about, #side-reset, #foot-about, #foot-reset { display: none !important; }
+.live-card { display: none !important; }
+a[href="#devices"] { display: none !important; }
+
+.native-badge {
+  background: color-mix(in srgb, var(--green) 14%, var(--card));
+  color: var(--green);
+  letter-spacing: 0.08em;
+}
+
+/* 顶部真实采集提示 */
+.native-banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 1280px;
+  margin: 4px auto 16px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--green) 18%, var(--line));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--green) 6%, var(--card));
+  color: var(--ink-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.nb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-4); flex: none; }
+.nb-dot.is-on { background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 14%, transparent); }
+.nb-text { min-width: 0; flex: 1; }
+.nb-refresh {
+  display: inline-flex; align-items: center; gap: 4px;
+  flex: none; height: 26px; padding: 0 9px; border-radius: 8px;
+  color: var(--ink-3); font-size: 10.5px; font-weight: 650;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--card) 65%, transparent);
+}
+.nb-refresh:hover { color: var(--ink); background: var(--card); }
+.nb-refresh .ico { width: 12px; height: 12px; }
+
+/* 本机采集状态卡 */
+.native-live-card {
+  padding: 16px 16px 14px;
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--green) 15%, var(--line));
+  background:
+    radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--green) 8%, transparent), transparent 52%),
+    var(--card);
+}
+.nlc-head { display: flex; align-items: center; gap: 8px; }
+.nlc-kicker {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
+  color: var(--ink-3); text-transform: uppercase;
+}
+.nlc-kicker .ico { width: 13px; height: 13px; color: var(--green); }
+.nlc-state {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-left: auto; padding: 2px 8px; border-radius: 999px;
+  background: var(--card-strong); color: var(--ink-3);
+  font-size: 10px; font-weight: 700;
+}
+.nlc-state i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.nlc-state.is-on { background: var(--green-soft); color: var(--green); }
+.nlc-state.is-on i { animation: live-ping 2.4s var(--ease) infinite; }
+.nlc-current {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 13px; padding: 10px 11px;
+  border-radius: 13px; background: var(--card-soft);
+  border: 1px solid var(--line);
+}
+.nlc-app-mark {
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px; border-radius: 10px;
+  color: var(--green); background: var(--green-soft);
+}
+.nlc-app-mark .ico { width: 17px; height: 17px; }
+.nlc-current-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.nlc-current-text b { font-size: 12.5px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nlc-current-text span { font-size: 10px; color: var(--ink-3); }
+.nlc-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px; margin-top: 11px;
+}
+.nlc-stats > div {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 9px; border-radius: 10px;
+  background: var(--card-soft);
+}
+.nlc-stats b { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; }
+.nlc-stats span { font-size: 9px; color: var(--ink-3); white-space: nowrap; }
+.nlc-actions { display: flex; gap: 7px; margin-top: 12px; }
+.nlc-actions .btn { flex: 1; height: 31px; font-size: 10.5px; }
+.nlc-actions .btn .ico { width: 13px; height: 13px; }
+.nlc-note {
+  display: flex; align-items: flex-start; gap: 5px;
+  margin-top: 10px; font-size: 9.5px; line-height: 1.5; color: var(--ink-3);
+}
+.nlc-note .ico { width: 12px; height: 12px; margin-top: 1px; flex: none; color: var(--ink-4); }
+
+/* 原生模式错误态 */
+.native-fatal {
+  position: fixed; inset: 0; z-index: 9999;
+  display: grid; place-items: center; padding: 24px;
+  background: var(--bg);
+}
+.native-fatal-open { overflow: hidden; }
+.native-fatal-card {
+  width: min(440px, 100%); padding: 30px;
+  border: 1px solid var(--line); border-radius: 28px;
+  background: var(--card); box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+.native-fatal-mark {
+  display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 15px;
+  border-radius: 15px; background: var(--accent-soft); color: var(--accent);
+}
+.native-fatal-card h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.native-fatal-card p { margin-top: 9px; font-size: 12px; line-height: 1.65; color: var(--ink-3); }
+.native-fatal-detail { font-family: var(--mono); font-size: 10px !important; color: var(--ink-4) !important; word-break: break-all; }
+.native-fatal-note { margin-top: 18px !important; padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* 原生模式下的侧栏/移动端微调 */
+.native-data-nav { color: var(--ink-3); }
+.native-data-nav:hover { color: var(--ink); }
+.native-data-nav .ico { color: var(--ink-3); }
+
+@media (max-width: 860px) {
+  .native-banner { margin: 2px 0 12px; font-size: 10.5px; padding: 9px 11px; }
+  .nb-refresh { display: none; }
+  .native-live-card { margin-top: 0; }
+  .nlc-stats { gap: 5px; }
+  .mobile-tabbar .nav-item { font-size: 9.5px; }
+}
+@media (max-width: 520px) {
+  .native-banner { border-radius: 12px; }
+  .nlc-actions .btn { font-size: 10px; }
+}
+
+.nlc-permission {
+  display: flex; align-items: center; gap: 5px;
+  width: 100%; margin-top: 9px; padding: 7px 9px;
+  border-radius: 9px; border: 1px dashed var(--line-strong);
+  background: var(--accent-soft); color: var(--accent-ink);
+  font-size: 9.5px; font-weight: 650; text-align: left;
+}
+.nlc-permission .ico { width: 12px; height: 12px; }
+.nlc-permission:hover { border-color: var(--accent); }
+.nlc-media-hint {
+  display: flex; align-items: center; gap: 5px;
+  margin-top: 9px; padding: 6px 9px; border-radius: 8px;
+  background: var(--green-soft); color: var(--green);
+  font-size: 9.5px; font-weight: 650;
+}
+.nlc-media-hint .ico { width: 12px; height: 12px; }
+
+/* 原生模式：今天页去掉概览/小结/采集侧栏，时间线占满 */
+.today-grid { grid-template-columns: minmax(0, 1fr) !important; }
+.today-rail { display: none !important; }
+
+/* 数据与隐私页 */
+.npage { max-width: 1120px; }
+.npage-head { margin: 8px 0 20px; }
+.npage-head h2 { margin-top: 7px; font-size: clamp(28px, 3.2vw, 38px); font-weight: 800; letter-spacing: -0.04em; }
+.npage-head p { max-width: 620px; margin-top: 8px; font-size: 12.5px; line-height: 1.65; color: var(--ink-3); }
+.npage-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; align-items: stretch; }
+.npage-col { min-height: 100%; }
+.npage-card { padding: 18px; display: flex; flex-direction: column; min-height: 210px; }
+.npage-wide { grid-column: 1 / -1; min-height: 0; }
+.npage-card-head { display: flex; align-items: center; gap: 10px; }
+.npage-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 11px; color: var(--f, var(--ink-2)); background: color-mix(in srgb, var(--f, var(--ink-3)) 10%, var(--card)); }
+.npage-icon .ico { width: 18px; height: 18px; }
+.npage-card-head > div { display: flex; flex-direction: column; gap: 1px; }
+.npage-card-head b { font-size: 13px; font-weight: 750; }
+.npage-card-head span { font-size: 9.5px; color: var(--ink-3); }
+.npage-desc { margin-top: 14px; font-size: 11px; line-height: 1.65; color: var(--ink-3); }
+.npage-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 15px; }
+.npage-actions .btn { height: 30px; font-size: 10.5px; }
+.npage-path { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 9.5px; color: var(--ink-4); }
+.npage-path .ico { width: 11px; height: 11px; }
+.npage-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 15px; }
+.npage-facts > div { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 10px; background: var(--card-soft); }
+.npage-facts b { font-size: 10.5px; font-weight: 750; }
+.npage-facts span { font-size: 9.5px; color: var(--ink-3); }
+.npage-wide .npage-desc { margin-top: 10px; }
+.npage-foot { display: flex; align-items: center; gap: 5px; margin-top: 18px; font-size: 9.5px; color: var(--ink-4); }
+.npage-foot .ico { width: 12px; height: 12px; }
+
+@media (max-width: 1100px) {
+  .npage-grid { grid-template-columns: 1fr 1fr; }
+  .npage-wide { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .npage-head h2 { font-size: 28px; }
+  .npage-grid { grid-template-columns: 1fr; }
+  .npage-card { min-height: 0; }
+  .npage-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 番茄时段与主动意图 */
+.native-pomodoro-btn { gap: 6px; height: 32px; font-size: 11px; }
+.native-pomodoro-btn .ico { width: 14px; height: 14px; }
+.npb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 2px 12px;
+  padding: 10px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+  box-shadow: var(--shadow-sm);
+}
+.npb.is-review { border-color: color-mix(in srgb, #30B36A 30%, var(--line)); background: color-mix(in srgb, #30B36A 6%, var(--card)); }
+.npb-ico { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.npb.is-review .npb-ico { color: #30B36A; background: color-mix(in srgb, #30B36A 12%, var(--card)); }
+.npb-main { flex: 1; min-width: 0; }
+.npb-top { display: flex; align-items: center; gap: 7px; }
+.npb-top b { font-size: 12px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.npb-cat { font-size: 9.5px; color: var(--ink-3); border-left: 1px solid var(--line); padding-left: 7px; white-space: nowrap; }
+.npb-track { height: 4px; margin-top: 6px; border-radius: 4px; background: var(--card-soft); overflow: hidden; }
+.npb-track i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width .4s var(--ease); }
+.npb.is-review .npb-track i { background: #30B36A; }
+.npb-time { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.npb .btn { height: 26px; font-size: 10px; }
+
+.np-modal { display: flex; flex-direction: column; gap: 13px; }
+.np-field { display: flex; flex-direction: column; gap: 6px; }
+.np-field > span { font-size: 10px; font-weight: 700; color: var(--ink-3); }
+.np-hint { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 9.5px; line-height: 1.5; color: var(--ink-4); }
+.np-presets { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.np-preset {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 10px 11px; border: 1px solid var(--line); border-radius: 11px;
+  background: var(--card); text-align: left; cursor: pointer;
+}
+.np-preset b { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
+.np-preset span { font-size: 9px; color: var(--ink-3); }
+.np-preset.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--card)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.np-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.np-custom[hidden] { display: none; }
+.np-review-list { display: flex; flex-direction: column; gap: 3px; max-height: 240px; overflow: auto; padding-right: 3px; }
+.np-review-row { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px; background: var(--card-soft); font-size: 10px; }
+.np-review-app { font-weight: 700; min-width: 74px; }
+.np-review-title { flex: 1; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-review-cat { color: var(--ink-3); font-size: 9px; }
+.np-review-dur { color: var(--ink-3); font-size: 9px; }
+.np-review-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 3px; }
+.np-review { display: flex; flex-direction: column; gap: 12px; }
+.np-daily { display: flex; flex-direction: column; gap: 7px; }
+.np-daily-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); text-align: left; }
+.np-daily-option:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 4%, var(--card)); }
+.np-daily-ico { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px; color: var(--f); background: color-mix(in srgb, var(--f) 10%, var(--card)); }
+.np-daily-option > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.np-daily-option b { font-size: 11px; font-weight: 750; }
+.np-daily-option small { font-size: 9px; color: var(--ink-3); }
+.np-daily-option > .ico { color: var(--ink-4); }
+.np-schedule { display: flex; flex-direction: column; gap: 13px; }
+.np-switch { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 650; }
+.np-switch input { accent-color: var(--accent); }
+.np-weekdays { display: flex; gap: 5px; }
+.np-weekday { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink-2); font-size: 10px; font-weight: 700; }
+.np-weekday.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.np-time { display: flex; align-items: center; gap: 6px; }
+.np-time .me-input { width: 64px; text-align: center; }
+@media (max-width: 700px) {
+  .np-presets { grid-template-columns: 1fr; }
+  .native-pomodoro-btn .btn-label { display: none; }
+  .npb { gap: 7px; padding: 9px 10px; }
+  .npb-time { font-size: 12px; }
+}
+.np-memory-del { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: var(--ink-4); background: transparent; }
+.np-memory-del:hover { color: var(--danger, #D94A3D); background: var(--card); }
+.np-memory-del .ico { width: 11px; height: 11px; }
+.np-inline-link { border: 0; background: none; padding: 0; color: var(--accent); font-size: inherit; font-weight: 700; cursor: pointer; }
