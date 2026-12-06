@@ -381,7 +381,7 @@
       (s.category === 'sleep' ? ' is-sleep' : '');
 
     var rowCls = 'tl-row tl-row--session' + (item.start % 60 === 0 ? ' is-hour-start' : '');
-    var rowH = Math.max(44, Math.round((item.end - item.start) * PX_PER_MIN));
+    var rowH = Math.max(38, Math.round((item.end - item.start) * PX_PER_MIN));
     return '<div class="' + rowCls + '" data-sid="' + esc(s.id) + '"' + itemRowAttrs(item) + ' style="' + TT.u.catStyle(s.category) + ';height:' + rowH + 'px">' +
       '<div class="tl-gutter"><span class="tl-start num">' + fmtTime(item.start) + '</span></div>' +
       '<div class="tl-mid"><span class="tl-mark"></span></div>' +
