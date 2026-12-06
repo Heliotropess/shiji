@@ -148,12 +148,41 @@
   var INTERRUPTION_MAX = 2;
   /** 短暂切换后，多久内回到主应用仍视为同一次工作 */
   var RETURN_GAP_MAX = 2;
+  var PX_PER_MIN = 1.4;
 
-  /**
-   * 时间线条目：会话组 + 空白。
-   * 如果 A → 短暂 B（≤5 分钟）→ A，会把 A 合并成一整段主活动，
-   * B 作为“短暂切换”放到右侧栏，不再把主活动切碎。
-   */
+  /** 当前番茄窗口：主块是番茄意图，窗口内 App 进入副栏。 */
+  function pomodoroTimelineItem(stats, key, now) {
+    var pomo = TT.pomodoro;
+    var active = pomo && pomo.active;
+    if (!active || active.phase === 'finished' || active.status !== 'running') return null;
+    var startDate = new Date(active.startedAt);
+    var endDate = new Date(active.focusEndsAt);
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return null;
+    if (D.keyOf(startDate) !== key) return null;
+    var start = startDate.getHours() * 60 + startDate.getMinutes();
+    var end = endDate.getHours() * 60 + endDate.getMinutes();
+    if (end <= start) return null;
+    var apps = {};
+    stats.sessions.forEach(function (s) {
+      if (s.source === 'self' || s.appId === 'health' || s.category === 'sleep' || s.category === 'exercise') return;
+      if (s.end <= start || s.start >= end) return;
+      var from = Math.max(start, s.start);
+      var to = Math.min(end, s.end);
+      if (to <= from) return;
+      var item = apps[s.appId] || (apps[s.appId] = { appId: s.appId, minutes: 0, session: s });
+      item.minutes += to - from;
+    });
+    return {
+      kind: 'pomodoro',
+      start: start,
+      end: end,
+      title: active.title,
+      category: active.intentCategory || 'study',
+      phase: active.phase,
+      apps: Object.keys(apps).map(function (id) { return apps[id]; }).sort(function (a, b) { return b.minutes - a.minutes; })
+    };
+  }
+
   function buildItems(stats, key, now) {
     var today = isTodayKey(key);
     var sessions = [];
@@ -171,6 +200,13 @@
         trimmed: s.start < DAY_START
       });
     });
+
+    var pomo = pomodoroTimelineItem(stats, key, now);
+    if (pomo) {
+      sessions = sessions.filter(function (entry) {
+        return !(entry.end > pomo.start && entry.start < pomo.end);
+      });
+    }
 
     var groups = [];
     var i = 0;
@@ -196,7 +232,6 @@
           candDuration <= INTERRUPTION_MAX;
         var next = sessions[j + 1];
 
-        // 已经记录过短暂切换，且回到主应用：合并主活动。
         if (candidate.session.appId === primary.session.appId && group.interruptions.length > 0 &&
             candidate.start - group.end <= RETURN_GAP_MAX) {
           group.primary.push(candidate);
@@ -206,7 +241,6 @@
           continue;
         }
 
-        // A → 短暂 B → A：B 放右栏，随后继续合并 A。
         if (canBeInterruption && next && next.session.appId === primary.session.appId &&
             next.start - candidate.end <= RETURN_GAP_MAX) {
           group.interruptions.push(candidate);
@@ -249,8 +283,15 @@
       var start = Math.max(g.start, DAY_START);
       var end = Math.min(g.end, DAY_END);
       if (end - start < 1) return;
+      if (pomo && end > pomo.start && start < pomo.end) {
+        if (pomo.start - start >= 1) items.push({ kind: 'gap', start: start, end: pomo.start, minutes: pomo.start - start });
+        if (end - pomo.end >= 1) items.push({ kind: 'gap', start: pomo.end, end: end, minutes: end - pomo.end });
+        return;
+      }
       items.push({ kind: 'gap', start: start, end: end, minutes: end - start });
     });
+
+    if (pomo) items.push(pomo);
 
     items.sort(function (a, b) {
       if (a.start !== b.start) return a.start - b.start;
@@ -330,7 +371,7 @@
       '<span class="tl-sep">·</span>' +
       '<span class="tl-dur num">' + fmtDur(s.end - s.start) + '</span>' +
       '<span class="tl-cat"><span class="dot" style="--dot-color:' + cat.color + '"></span>' + cat.name + '</span>';
-    if (item.trimmed) meta += '<span class="tl-sep">·</span><span class="tl-trim">从 06:00 开始显示</span>';
+    if (item.trimmed) meta += '<span class="tl-sep">·</span><span class="tl-trim">从 00:00 开始显示</span>';
 
     var tags = '';
     if (s.live) tags += '<span class="tl-live-tag"><span class="live-dot"></span>LIVE</span>';
@@ -340,7 +381,8 @@
       (s.category === 'sleep' ? ' is-sleep' : '');
 
     var rowCls = 'tl-row tl-row--session' + (item.start % 60 === 0 ? ' is-hour-start' : '');
-    return '<div class="' + rowCls + '" data-sid="' + esc(s.id) + '"' + itemRowAttrs(item) + ' style="' + TT.u.catStyle(s.category) + '">' +
+    var rowH = Math.max(44, Math.round((item.end - item.start) * PX_PER_MIN));
+    return '<div class="' + rowCls + '" data-sid="' + esc(s.id) + '"' + itemRowAttrs(item) + ' style="' + TT.u.catStyle(s.category) + ';height:' + rowH + 'px">' +
       '<div class="tl-gutter"><span class="tl-start num">' + fmtTime(item.start) + '</span></div>' +
       '<div class="tl-mid"><span class="tl-mark"></span></div>' +
       '<div class="tl-body">' +
@@ -362,19 +404,24 @@
     '</div>';
   }
 
-  function groupSideCardHTML(entry) {
-    var s = entry.session;
-    var cat = CAT[s.category] || CAT.life;
-    var appLabel = s.source === 'manual' ? '补记' : appShort(s.appId);
-    return '<button type="button" class="tl-side-card" data-act="session" data-sid="' + esc(s.id) + '"' +
-      ' style="' + TT.u.catStyle(s.category) + '" title="' + esc(appLabel + ' · ' + (s.title || '') + ' · ' + fmtTime(entry.start) + '–' + fmtEnd(entry.end)) + '">' +
-      '<span class="tl-side-mark">' + markHTML(s, 22) + '</span>' +
-      '<span class="tl-side-text"><b>' + esc(appLabel) + '</b>' +
-        '<span class="tl-side-meta num">' + fmtTime(entry.start) + ' · ' + fmtDur(entry.end - entry.start) + '</span></span>' +
-    '</button>';
+  function subChipsHTML(entries, label) {
+    var chips = entries.map(function (entry) {
+      var s = entry.session;
+      var appLabel = s.source === 'manual' ? '补记' : appShort(s.appId);
+      return '<button type="button" class="tl-sub-chip" data-act="session" data-sid="' + esc(s.id) + '"' +
+        ' style="' + TT.u.catStyle(s.category) + '" title="' + esc(appLabel + ' · ' + (s.title || '') + ' · ' + fmtTime(entry.start) + '–' + fmtEnd(entry.end)) + '"' +
+        ' aria-label="' + esc(appLabel + '，' + fmtTime(entry.start) + ' 到 ' + fmtEnd(entry.end)) + '">' +
+        '<span class="tl-sub-mark">' + markHTML(s, 22) + '</span>' +
+        '<span class="tl-sub-name">' + esc(appLabel) + '</span>' +
+      '</button>';
+    }).join('');
+    if (!chips) chips = '<span class="tl-sub-empty">这段时间没有 App 记录</span>';
+    return '<div class="tl-sub-lane" aria-label="' + esc(label) + '">' +
+      '<span class="tl-sub-label">' + esc(label) + '</span>' +
+      '<div class="tl-sub-chips">' + chips + '</div>' +
+    '</div>';
   }
 
-  /** A → 短暂 B → A 的合并组：左侧主活动，右侧短暂切换。 */
   function groupRowHTML(item) {
     var primaryEntries = item.primary;
     var first = primaryEntries[0];
@@ -386,47 +433,69 @@
     var dev = DEVICE[s.device] || DEVICE.macbook;
     var rowCls = 'tl-row tl-row--session tl-row--group' + (item.start % 60 === 0 ? ' is-hour-start' : '');
     var spanMinutes = item.end - item.start;
+    var rowH = Math.max(80, Math.round(spanMinutes * PX_PER_MIN) + 40);
     var hint = '含 ' + item.interruptions.length + ' 次短暂切换';
     var titleAttr = appLabel + ' · ' + title;
-
     var meta = '<span class="tl-range num">' + fmtTime(item.start) + ' – ' + fmtEnd(item.end) + '</span>' +
       '<span class="tl-sep">·</span>' +
       '<span class="tl-dur num">' + fmtDur(item.activeMinutes) + '</span>' +
       '<span class="tl-cat"><span class="dot" style="--dot-color:' + cat.color + '"></span>' + cat.name + '</span>' +
       '<span class="tl-merge-hint">' + icon('sync', 11) + hint + '</span>';
-
-    var main = '<div class="tl-main-lane">' +
-      '<button type="button" class="tl-card tl-group-main" data-act="session" data-sid="' + esc(s.id) + '"' +
-        ' style="' + TT.u.catStyle(s.category) + '" title="' + esc(titleAttr) + '"' +
-        ' aria-label="' + esc(appLabel + '，' + title + '，主活动 ' + fmtTime(item.start) + ' 到 ' + fmtEnd(item.end) + '，实际 ' + fmtDur(item.activeMinutes) + '，含 ' + item.interruptions.length + ' 次短暂切换') + '">' +
-        '<span class="tl-mark-app">' + markHTML(s, 30) + '</span>' +
-        '<span class="tl-text">' +
-          '<span class="tl-line1">' +
-            '<span class="tl-app">' + esc(appLabel) + '</span>' +
-            (title ? '<span class="tl-session-title">' + esc(title) + '</span>' : '') +
-          '</span>' +
-          '<span class="tl-line2">' + meta + '</span>' +
+    var main = '<button type="button" class="tl-card tl-group-main" data-act="session" data-sid="' + esc(s.id) + '"' +
+      ' style="' + TT.u.catStyle(s.category) + '" title="' + esc(titleAttr) + '"' +
+      ' aria-label="' + esc(appLabel + '，' + title + '，' + fmtTime(item.start) + ' 到 ' + fmtEnd(item.end) + '，含 ' + item.interruptions.length + ' 次短暂切换') + '">' +
+      '<span class="tl-mark-app">' + markHTML(s, 30) + '</span>' +
+      '<span class="tl-text">' +
+        '<span class="tl-line1">' +
+          '<span class="tl-app">' + esc(appLabel) + '</span>' +
+          (title ? '<span class="tl-session-title">' + esc(title) + '</span>' : '') +
         '</span>' +
-        '<span class="tl-device" title="' + esc(dev.name) + '">' + deviceIcon(dev.kind, 14) + '<span class="tl-device-name">' + esc(dev.short) + '</span></span>' +
-        '<span class="tl-go">' + icon('chevronRight', 14) + '</span>' +
-      '</button>' +
-    '</div>';
-
-    var side = '<div class="tl-side-lane" aria-label="短暂切换">' +
-      '<span class="tl-side-label">短暂切换</span>' +
-      item.interruptions.map(groupSideCardHTML).join('') +
-    '</div>';
-
-    return '<div class="' + rowCls + '" data-start="' + item.start + '" data-end="' + item.end + '" style="' + TT.u.catStyle(s.category) + '">' +
+        '<span class="tl-line2">' + meta + '</span>' +
+      '</span>' +
+      '<span class="tl-device" title="' + esc(dev.name) + '">' + deviceIcon(dev.kind, 14) + '<span class="tl-device-name">' + esc(dev.short) + '</span></span>' +
+      '<span class="tl-go">' + icon('chevronRight', 14) + '</span>' +
+    '</button>';
+    return '<div class="' + rowCls + '" data-start="' + item.start + '" data-end="' + item.end + '" style="' + TT.u.catStyle(s.category) + ';height:' + rowH + 'px">' +
       '<div class="tl-gutter"><span class="tl-start num">' + fmtTime(item.start) + '</span></div>' +
       '<div class="tl-mid"><span class="tl-mark"></span></div>' +
-      '<div class="tl-body"><div class="tl-group-layout">' + main + side + '</div></div>' +
+      '<div class="tl-body"><div class="tl-block">' + main +
+        subChipsHTML(item.interruptions, '短暂切换') +
+      '</div></div>' +
+    '</div>';
+  }
+
+  function pomodoroRowHTML(item) {
+    var cat = CAT[item.category] || CAT.study;
+    var spanMinutes = item.end - item.start;
+    var rowH = Math.max(78, Math.round(spanMinutes * PX_PER_MIN) + 40);
+    var phaseText = item.phase === 'review' ? '待核对' : (item.phase === 'breakTime' ? '休息中' : '专注中');
+    var main = '<div class="tl-card tl-pomo-main" data-act="pomodoro" style="' + TT.u.catStyle(item.category) + '">' +
+      '<span class="tl-mark-app">' + icon('focus', 28) + '</span>' +
+      '<span class="tl-text">' +
+        '<span class="tl-line1"><span class="tl-app">番茄 · ' + esc(item.title) + '</span>' +
+          '<span class="tl-pomo-phase">' + esc(phaseText) + '</span></span>' +
+        '<span class="tl-line2"><span class="tl-range num">' + fmtTime(item.start) + ' – ' + fmtEnd(item.end) + '</span>' +
+          '<span class="tl-sep">·</span><span class="tl-dur num">' + fmtDur(spanMinutes) + '</span>' +
+          '<span class="tl-sep">·</span><span class="tl-cat">意图：' + esc(cat.name) + '</span></span>' +
+      '</span>' +
+      '<span class="tl-pomo-badge-inline">番茄意图</span>' +
+    '</div>';
+    var appEntries = item.apps.map(function (app) {
+      return { session: app.session, start: Math.max(item.start, app.session.start), end: Math.min(item.end, app.session.end) };
+    });
+    return '<div class="tl-row tl-row--session tl-row--pomodoro" data-start="' + item.start + '" data-end="' + item.end + '" style="' + TT.u.catStyle(item.category) + ';height:' + rowH + 'px">' +
+      '<div class="tl-gutter"><span class="tl-start num">' + fmtTime(item.start) + '</span></div>' +
+      '<div class="tl-mid"><span class="tl-mark"></span></div>' +
+      '<div class="tl-body"><div class="tl-block">' + main +
+        subChipsHTML(appEntries, '期间打开') +
+      '</div></div>' +
     '</div>';
   }
 
   function gapRowHTML(item) {
     var rowCls = 'tl-row tl-row--gap' + (item.start % 60 === 0 ? ' is-hour-start' : '');
-    return '<div class="' + rowCls + '"' + itemRowAttrs(item) + '>' +
+    var rowH = Math.min(180, Math.max(32, Math.round((item.end - item.start) * PX_PER_MIN)));
+    return '<div class="' + rowCls + '"' + itemRowAttrs(item) + ' style="height:' + rowH + 'px">' +
       '<div class="tl-gutter"><span class="tl-start num">' + fmtTime(item.start) + '</span></div>' +
       '<div class="tl-mid"><span class="tl-mark is-gap"></span></div>' +
       '<div class="tl-body">' +
@@ -489,7 +558,7 @@
         rows.push(nowRowHTML(ctx.now));
         nowPlaced = true;
       }
-      rows.push(item.kind === 'gap' ? gapRowHTML(item) : item.kind === 'group' ? groupRowHTML(item) : sessionRowHTML(item));
+      rows.push(item.kind === 'gap' ? gapRowHTML(item) : item.kind === 'group' ? groupRowHTML(item) : item.kind === 'pomodoro' ? pomodoroRowHTML(item) : sessionRowHTML(item));
       lastEnd = Math.max(lastEnd, item.end);
     });
 
@@ -528,6 +597,9 @@
     ctx.items.forEach(function (item) {
       if (item.kind === 'gap') {
         pushSeg(item.start, item.end, 'rb-gap', '', '未记录 · ' + fmtDur(item.minutes));
+      } else if (item.kind === 'pomodoro') {
+        var pcat = CAT[item.category] || CAT.study;
+        pushSeg(item.start, item.end, 'rb-session rb-pomodoro', '--cat:' + pcat.color + ';', '番茄：' + item.title + ' · ' + fmtTime(item.start) + '–' + fmtEnd(item.end));
       } else if (item.kind === 'group') {
         item.primary.forEach(function (entry) {
           var ps = entry.session;
@@ -562,7 +634,7 @@
       '</button>' +
       '<div class="tl-map-foot">' +
         '<div class="legend tl-legend">' + legendHTML(ctx.stats) + '</div>' +
-        '<div class="tl-scale num"><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>' +
+        '<div class="tl-scale num"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>' +
       '</div>' +
     '</div>';
   }
@@ -611,7 +683,7 @@
     var head = '<div class="tl-head">' +
       '<div class="tl-head-main">' +
         '<div class="kicker">' + icon('clock', 13) + '时间线</div>' +
-        '<div class="tl-title">06:00 <span class="tl-title-sep">–</span> 24:00 <span class="tl-title-dot">·</span> <span class="tl-title-date">' + esc(stats.dateLabel) + '</span></div>' +
+        '<div class="tl-title">00:00 <span class="tl-title-sep">–</span> 24:00 <span class="tl-title-dot">·</span> <span class="tl-title-date">' + esc(stats.dateLabel) + '</span></div>' +
         '<div class="tl-sub">' + stats.sessionCount + ' 条记录 · 前台 ' + fmtShort(stats.screen) + ' · 专注 ' + fmtShort(stats.focus) + '<span class="tl-merge-note">不超过 ' + INTERRUPTION_MAX + ' 分钟的切换会合并到右栏</span></div>' +
       '</div>' +
       '<div class="tl-head-aside">' +

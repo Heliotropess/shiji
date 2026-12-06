@@ -11,7 +11,7 @@
   var TT = root.TT = root.TT || {};
   var DAY_MINUTES = 1440;
   var GAP_MIN = 12;          // 小于 12 分钟的空隙忽略
-  var DAY_START = 360;       // 时间线从 06:00 开始
+  var DAY_START = 0;         // 时间线覆盖 00:00–24:00
   var LS_PREFIX = 'shiji.demo.v1.';
 
   /* ------------------------------------------------------------------ *
@@ -1010,6 +1010,7 @@
   };
   TT.getSessions = getSessions;
   TT.audioForDay = audioForDay;
+  TT.pomodoro = (NATIVE_MODE && NATIVE_SNAPSHOT && NATIVE_SNAPSHOT.pomodoro) ? NATIVE_SNAPSHOT.pomodoro : null;
   TT.getGaps = getGaps;
   TT.getDayStats = getDayStats;
   TT.getRange = getRange;
