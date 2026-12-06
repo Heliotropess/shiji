@@ -277,3 +277,7 @@ a[href="#devices"] { display: none !important; }
 .np-memory-del:hover { color: var(--danger, #D94A3D); background: var(--card); }
 .np-memory-del .ico { width: 11px; height: 11px; }
 .np-inline-link { border: 0; background: none; padding: 0; color: var(--accent); font-size: inherit; font-weight: 700; cursor: pointer; }
+.tl-pomo-badge { display: inline-flex; align-items: center; gap: 3px; margin-top: 5px; padding: 2px 7px; border-radius: 6px; color: #C14A1E; background: color-mix(in srgb, #F26B3A 10%, var(--card)); font-size: 9px; font-weight: 650; }
+.tl-pomo-badge .ico { width: 11px; height: 11px; }
+.tl-row.is-pomo .tl-card { box-shadow: inset 2px 0 0 #F26B3A; }
+.ai-select { height: 38px; cursor: pointer; }

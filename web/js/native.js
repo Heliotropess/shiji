@@ -288,6 +288,31 @@
     '</div>';
   }
 
+  function markPomodoroWindow() {
+    var card = document.querySelector('.timeline-card');
+    if (!card) return;
+    card.querySelectorAll('.tl-pomo-badge').forEach(function (el) { el.remove(); });
+    card.querySelectorAll('.tl-row.is-pomo').forEach(function (el) { el.classList.remove('is-pomo'); });
+    var active = pState();
+    if (!active || active.phase === 'finished') return;
+    var start = parseISO(active.startedAt);
+    var end = parseISO(active.phase === 'focus' ? active.focusEndsAt : active.breakEndsAt);
+    if (!start || !end) return;
+    var startMin = new Date(start).getHours() * 60 + new Date(start).getMinutes();
+    var endMin = new Date(end).getHours() * 60 + new Date(end).getMinutes();
+    var label = active.phase === 'review' ? '待核对' : (active.phase === 'breakTime' ? '休息中' : '专注中');
+    var badge = document.createElement('span');
+    badge.className = 'tl-pomo-badge';
+    badge.innerHTML = icon('focus', 11) + ' 番茄 · ' + esc(active.title) + ' · ' + label;
+    var head = card.querySelector('.tl-head-main');
+    if (head) head.appendChild(badge);
+    card.querySelectorAll('.tl-row[data-start][data-end]').forEach(function (row) {
+      var s = parseInt(row.getAttribute('data-start'), 10);
+      var e = parseInt(row.getAttribute('data-end'), 10);
+      if (s < endMin && e > startMin) row.classList.add('is-pomo');
+    });
+  }
+
   function tickPomodoro() {
     var active = pState();
     if (!active || active.phase === 'review') return;
@@ -502,6 +527,7 @@
   function applyPomodoroState(next) {
     if (next) pomodoroState = next;
     renderPomodoro();
+    markPomodoroWindow();
   }
 
   document.addEventListener('click', function (e) {
@@ -532,27 +558,83 @@
     return (boot && boot.ai) || { enabled: false, baseURL: 'https://api.openai.com/v1', model: 'gpt-4o-mini', hasKey: false };
   }
 
+  var AI_PROVIDERS = [
+    { name: 'OpenAI', base: 'https://api.openai.com/v1', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1', 'o4-mini'] },
+    { name: 'DeepSeek', base: 'https://api.deepseek.com/v1', models: ['deepseek-chat', 'deepseek-reasoner'] },
+    { name: '通义千问 / DashScope', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', models: ['qwen-plus', 'qwen-turbo', 'qwen-max', 'qwen3-235b-a22b'] },
+    { name: 'Moonshot Kimi', base: 'https://api.moonshot.cn/v1', models: ['kimi-k2-0711-preview', 'moonshot-v1-8k', 'moonshot-v1-32k'] },
+    { name: '智谱 GLM', base: 'https://open.bigmodel.cn/api/paas/v4', models: ['glm-4.5', 'glm-4-plus', 'glm-4-flash'] },
+    { name: 'MiniMax', base: 'https://api.minimax.chat/v1', models: ['MiniMax-Text-01', 'abab6.5s-chat'] },
+    { name: '硅基流动', base: 'https://api.siliconflow.cn/v1', models: ['Qwen/Qwen2.5-72B-Instruct', 'deepseek-ai/DeepSeek-V3'] },
+    { name: 'Ollama 本地', base: 'http://127.0.0.1:11434/v1', models: ['qwen2.5:7b', 'llama3.1:8b', 'deepseek-r1:7b'] }
+  ];
+
+  function aiProviderForBase(base) {
+    return AI_PROVIDERS.filter(function (p) { return p.base === base; })[0] || null;
+  }
+
+  function aiModelOptions(base, currentModel) {
+    var provider = aiProviderForBase(base);
+    var list = provider ? provider.models.slice() : ['gpt-4o-mini', 'deepseek-chat', 'qwen-plus', 'glm-4.5'];
+    if (currentModel && list.indexOf(currentModel) < 0) list.unshift(currentModel);
+    return list;
+  }
+
   function openAIConfig() {
     var ai = aiInfo();
+    var currentBase = ai.baseURL || 'https://api.openai.com/v1';
+    var currentModel = ai.model || 'gpt-4o-mini';
+    var matched = aiProviderForBase(currentBase);
+    var baseSelectValue = matched ? currentBase : '__custom__';
+    var baseOptions = AI_PROVIDERS.map(function (p) {
+      return '<option value="' + esc(p.base) + '"' + (baseSelectValue === p.base ? ' selected' : '') + '>' + esc(p.name + ' · ' + p.base) + '</option>';
+    }).join('');
+    baseOptions += '<option value="__custom__"' + (baseSelectValue === '__custom__' ? ' selected' : '') + '>自定义 Base URL…</option>';
+
+    var models = aiModelOptions(currentBase, currentModel);
+    var modelOptions = models.map(function (m) {
+      return '<option value="' + esc(m) + '"' + (m === currentModel ? ' selected' : '') + '>' + esc(m) + '</option>';
+    }).join('');
+    modelOptions += '<option value="__custom__">自定义模型…</option>';
+
     var html = '<div class="np-modal">' +
       '<label class="np-switch"><input type="checkbox" id="ai-enabled"' + (ai.enabled ? ' checked' : '') + '><span>启用云端 AI 分类</span></label>' +
-      '<label class="np-field"><span>API Base URL（OpenAI 兼容）</span><input class="me-input" id="ai-base" value="' + esc(ai.baseURL || 'https://api.openai.com/v1') + '" placeholder="https://api.openai.com/v1"></label>' +
-      '<label class="np-field"><span>模型</span><input class="me-input" id="ai-model" value="' + esc(ai.model || 'gpt-4o-mini') + '" placeholder="gpt-4o-mini"></label>' +
+      '<label class="np-field"><span>API Base URL（可下拉选择常用服务）</span><select class="me-input ai-select" id="ai-base-select">' + baseOptions + '</select>' +
+        '<input class="me-input" id="ai-base-custom" placeholder="https://your-api.example.com/v1" value="' + (matched ? '' : esc(currentBase)) + '"' + (matched ? ' hidden' : '') + '></label>' +
+      '<label class="np-field"><span>模型（可下拉选择，也可自定义）</span><select class="me-input ai-select" id="ai-model-select">' + modelOptions + '</select>' +
+        '<input class="me-input" id="ai-model-custom" placeholder="模型 ID，例如 gpt-4o-mini"' + (models.indexOf(currentModel) >= 0 ? ' hidden' : '') + ' value="' + (models.indexOf(currentModel) >= 0 ? '' : esc(currentModel)) + '"></label>' +
       '<label class="np-field"><span>API Key</span><input class="me-input" id="ai-key" type="password" placeholder="' + (ai.hasKey ? '已保存，留空则不修改' : 'sk-…') + '"></label>' +
-      '<p class="np-hint">' + icon('shield', 12) + 'Key 只保存在本机 config 文件；本地纠正记忆优先，命中时不调用 API。</p>' +
+      '<p class="np-hint">' + icon('shield', 12) + 'Base URL 和模型都已内置常用选项；Key 只保存在本机 config 文件，本地纠正记忆优先，命中时不调用 API。</p>' +
     '</div>';
+
+    function fillModels(base, preferred) {
+      var select = document.getElementById('ai-model-select');
+      if (!select) return;
+      var list = aiModelOptions(base, preferred);
+      select.innerHTML = list.map(function (m) {
+        return '<option value="' + esc(m) + '">' + esc(m) + '</option>';
+      }).join('') + '<option value="__custom__">自定义模型…</option>';
+      if (preferred && list.indexOf(preferred) >= 0) select.value = preferred;
+      var custom = document.getElementById('ai-model-custom');
+      if (custom) { custom.hidden = true; custom.value = ''; }
+    }
+
     TT.ui.modal({
       size: 'wide',
       kicker: '<span style="color:var(--accent)">' + icon('sparkle', 13) + ' 语义分类</span>',
       title: 'AI 分类设置',
-      subtitle: '可配置任意 OpenAI 兼容接口；不填 Key 也能先用纠正记忆。',
+      subtitle: '可配置任意 OpenAI 兼容接口；Base URL 与模型支持下拉选择常用项。',
       content: html,
       actions: [
         { label: '取消', variant: 'ghost' },
         { label: '保存', variant: 'primary', onClick: function () {
           var enabled = document.getElementById('ai-enabled').checked;
-          var baseURL = document.getElementById('ai-base').value.trim() || 'https://api.openai.com/v1';
-          var model = document.getElementById('ai-model').value.trim() || 'gpt-4o-mini';
+          var baseSelect = document.getElementById('ai-base-select');
+          var baseCustom = document.getElementById('ai-base-custom');
+          var modelSelect = document.getElementById('ai-model-select');
+          var modelCustom = document.getElementById('ai-model-custom');
+          var baseURL = (baseSelect.value === '__custom__' ? baseCustom.value : baseSelect.value).trim() || 'https://api.openai.com/v1';
+          var model = (modelSelect.value === '__custom__' ? modelCustom.value : modelSelect.value).trim() || 'gpt-4o-mini';
           var key = document.getElementById('ai-key').value.trim();
           if (!post('saveAIConfig', { config: { enabled: enabled, baseURL: baseURL, model: model, apiKey: key } })) {
             TT.ui.toast('请从时迹 App 内设置', { icon: 'info' });
@@ -563,7 +645,34 @@
           TT.ui.toast('AI 设置已保存', { icon: 'check' });
           return true;
         }}
-      ]
+      ],
+      onMount: function () {
+        var baseSelect = document.getElementById('ai-base-select');
+        var baseCustom = document.getElementById('ai-base-custom');
+        var modelSelect = document.getElementById('ai-model-select');
+        var modelCustom = document.getElementById('ai-model-custom');
+        if (!baseSelect || !baseCustom || !modelSelect) return;
+
+        function syncBase() {
+          var custom = baseSelect.value === '__custom__';
+          baseCustom.hidden = !custom;
+          if (custom) baseCustom.focus();
+          var preferred = modelSelect.value === '__custom__' ? '' : modelSelect.value;
+          fillModels(baseSelect.value === '__custom__' ? 'https://api.openai.com/v1' : baseSelect.value, preferred);
+        }
+
+        baseSelect.addEventListener('change', syncBase);
+        modelSelect.addEventListener('change', function () {
+          var custom = modelSelect.value === '__custom__';
+          if (modelCustom) {
+            modelCustom.hidden = !custom;
+            if (custom) modelCustom.focus();
+          }
+        });
+        // 首次进入时把已有 custom 值保留住
+        if (baseSelect.value !== '__custom__') baseCustom.value = '';
+        if (modelSelect.value !== '__custom__') modelCustom.value = '';
+      }
     });
   }
 
@@ -754,6 +863,7 @@
   function scan() {
     hideDemo();
     renderPomodoro();
+    markPomodoroWindow();
     fixTexts();
     ensureBanner();
     var bannerRoot = document.getElementById('native-banner-root');

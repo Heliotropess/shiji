@@ -232,6 +232,7 @@
           trimmed: only.trimmed
         });
       } else {
+        if (g.primary[0].session.source === 'self') return;
         items.push({
           kind: 'group',
           start: g.start,

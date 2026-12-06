@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     func applicationDidFinishLaunching(_ notification: Notification) {
         launchInBackground = CommandLine.arguments.contains(LoginItemManager.backgroundArgument)
         NSApp.setActivationPolicy(.accessory)
+        setupMainMenu()
         if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"), let icon = NSImage(contentsOf: iconURL) {
             NSApp.applicationIconImage = icon
         }
@@ -79,6 +80,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
+    }
+
+    // MARK: - Main menu（让 WKWebView 的 Cmd+C / Cmd+V 可用）
+
+    private func setupMainMenu() {
+        let mainMenu = NSMenu()
+
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+        let appMenu = NSMenu(title: "时迹")
+        let quit = NSMenuItem(title: "退出时迹", action: #selector(quitAction), keyEquivalent: "q")
+        quit.target = self
+        appMenu.addItem(quit)
+        appMenuItem.submenu = appMenu
+
+        let editMenuItem = NSMenuItem()
+        mainMenu.addItem(editMenuItem)
+        let editMenu = NSMenu(title: "编辑")
+        func addEdit(_ title: String, _ action: String, _ key: String) {
+            let item = NSMenuItem(title: title, action: Selector((action)), keyEquivalent: key)
+            item.target = nil
+            editMenu.addItem(item)
+        }
+        addEdit("撤销", "undo:", "z")
+        addEdit("重做", "redo:", "Z")
+        editMenu.addItem(NSMenuItem.separator())
+        addEdit("剪切", "cut:", "x")
+        addEdit("复制", "copy:", "c")
+        addEdit("粘贴", "paste:", "v")
+        addEdit("全选", "selectAll:", "a")
+        editMenuItem.submenu = editMenu
+
+        NSApp.mainMenu = mainMenu
     }
 
     // MARK: - Menu bar
