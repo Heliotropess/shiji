@@ -126,3 +126,18 @@ shiji-app/
 └── screenshots/
 ```
 
+
+## GitHub
+
+已同步到：<https://github.com/Heliotropess/shiji>
+
+本地 `main` 与 `origin/main` 一致；后续更新：
+
+```bash
+cd shiji-app
+git add .
+git commit -m "说明这次改了什么"
+git push origin main
+```
+
+App 的 `build/`、`dist/`、`.app`、`.zip` 已在 `.gitignore` 中，GitHub 仓库只保留源码、Web UI、文档和截图。
