@@ -122,14 +122,3 @@ shiji-app/
 └── screenshots/
 ```
 
-## GitHub
-
-本地仓库已初始化并提交。推送到你的 GitHub 仓库：
-
-```bash
-cd shiji-app
-git remote add origin https://github.com/<你的账号>/<仓库名>.git
-git push -u origin main
-```
-
-如果推送时需要凭据，使用 GitHub Personal Access Token 或 SSH；不要把 token 提交进仓库。
