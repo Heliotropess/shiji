@@ -762,7 +762,7 @@
             '<div class="npage-actions"><button type="button" class="btn btn-sm" data-native-action="open-data">' + icon('folder', 13) + '打开数据文件夹</button></div>' +
           '</section>' +
         '</div>' +
-        '<div class="npage-foot">' + icon('info', 12) + '本机试用版 0.5 · 不联网 · 无账号 · 数据可随时删除</div>' +
+        '<div class="npage-foot">' + icon('info', 12) + '本机试用版 1.0 · 不联网 · 无账号 · 数据可随时删除</div>' +
       '</div>';
     updateCard();
   }
@@ -843,7 +843,7 @@
     TT.ui.modal({
       size: 'wide',
       kicker: '<span style="color:var(--accent)">' + icon('shield', 13) + ' 本机试用版</span>',
-      title: '时迹 · macOS 本机试用版 0.5',
+      title: '时迹 · macOS 本机试用版 1.0',
       subtitle: '自动记录前台应用与窗口标题，支持番茄、后台音频与本地纠正记忆；数据只保存在这台 Mac。',
       content: '' +
         '<div style="display:grid;gap:10px">' +

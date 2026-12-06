@@ -464,7 +464,7 @@ final class UsageStore {
                 "online": true,
                 "lastSync": "刚刚",
                 "battery": NSNull(),
-                "agent": "native 0.4.0"
+                "agent": "native 1.0.0"
             ],
             "status": status,
             "apps": apps,

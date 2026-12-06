@@ -1030,6 +1030,6 @@
   TT.off = off;
   TT.emit = emit;
 
-  TT.version = NATIVE_MODE ? '0.5.0-native' : '0.1.0';
+  TT.version = NATIVE_MODE ? '1.0.0-native' : '0.1.0';
   TT.brand = { name: '时迹', en: 'TIME TRACE', tagline: '自动记录，每一段时间的去向' };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7,11 +7,14 @@ WEB="$ROOT/web"
 APP="$ROOT/build/时迹.app"
 DIST="$ROOT/dist"
 CONTENTS="$APP/Contents"
+VERSION="$(tr -d '\n\r' < "$ROOT/VERSION")"
 
 rm -rf "$APP"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources/web" "$DIST"
 
 cp "$ROOT/Resources/Info.plist" "$CONTENTS/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$CONTENTS/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(date +%Y%m%d%H%M)" "$CONTENTS/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$CONTENTS/Resources/AppIcon.icns"
 
 # Web 资源（不复制 Demo 截图/文档/构建产物）
@@ -41,6 +44,6 @@ swiftc -swift-version 5 -O -module-cache-path "$SWIFT_MODULE_CACHE_PATH" \
 
 chmod +x "$CONTENTS/MacOS/Shiji"
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
-/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/时迹-macOS-试用版.zip"
+/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/时迹-macOS-${VERSION}.zip"
 echo "✓ $APP"
-echo "✓ $DIST/时迹-macOS-试用版.zip"
+echo "✓ $DIST/时迹-macOS-${VERSION}.zip"
